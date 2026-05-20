@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Open in App</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 480px;
+      margin: 0 auto;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #222;
+      margin-bottom: 20px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 16px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #ddd;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border: none;
+      background: #f0f0f0;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #666;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #222;
+      color: #fff;
+    }
+
+    /* Tab panels */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    textarea, input[type="number"] {
+      width: 100%;
+      height: 48px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus, input[type="number"]:focus {
+      border-color: #888;
+    }
+
+    textarea {
+      height: 80px;
+      resize: vertical;
+    }
+
+    .coord-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .coord-row input { flex: 1; }
+
+    .btn-parse {
+      width: 100%;
+      height: 48px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #222;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-parse:active { opacity: 0.8; }
+
+    /* Result row */
+    .result-row {
+      display: none;
+      margin-top: 16px;
+      padding: 12px;
+      background: #f0faf0;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 0.875rem;
+      color: #333;
+    }
+
+    .result-row.visible { display: block; }
+
+    .result-row strong { color: #111; }
+
+    /* App buttons */
+    .app-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .app-btn {
+      flex: 1;
+      min-height: 56px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .app-btn:active:not(:disabled) { transform: scale(0.96); }
+
+    .app-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .app-btn .icon { font-size: 1.3rem; }
+
+    .btn-uber { background: #000; color: #fff; }
+    .btn-ola { background: #25a244; color: #fff; }
+    .btn-rapido { background: #f5a623; color: #111; }
+
+    /* Status */
+    .status {
+      margin-top: 14px;
+      min-height: 20px;
+      text-align: center;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    .status.error { color: #d32f2f; }
+    .status.info { color: #555; }
+    .status.success { color: #25a244; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📍 Open in App</h1>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="link">Paste Maps Link</button>
+      <button class="tab-btn" data-tab="coords">Enter Coordinates</button>
+    </div>
+
+    <!-- Tab: Paste Link -->
+    <div id="panel-link" class="tab-panel active">
+      <textarea id="mapsUrl" placeholder="Paste Google Maps URL here…"></textarea>
+      <button class="btn-parse" id="btnParseLink">Set Destination</button>
+    </div>
+
+    <!-- Tab: Enter Coordinates -->
+    <div id="panel-coords" class="tab-panel">
+      <div class="coord-row">
+        <input type="number" id="inputLat" placeholder="Latitude" step="any" min="-90" max="90">
+        <input type="number" id="inputLng" placeholder="Longitude" step="any" min="-180" max="180">
+      </div>
+      <button class="btn-parse" id="btnSetCoords">Set Destination</button>
+    </div>
+
+    <!-- Parsed result -->
+    <div class="result-row" id="resultRow">
+      Destination: <strong id="resultText"></strong>
+    </div>
+
+    <!-- App buttons -->
+    <div class="app-buttons">
+      <button class="app-btn btn-uber" disabled onclick="openInApp('uber')">
+        <span class="icon">🚗</span> Uber
+      </button>
+      <button class="app-btn btn-ola" disabled onclick="openInApp('ola')">
+        <span class="icon">🛺</span> Ola
+      </button>
+      <button class="app-btn btn-rapido" disabled onclick="openInApp('rapido')">
+        <span class="icon">🏍️</span> Rapido
+      </button>
+    </div>
+
+    <!-- Status -->
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    let currentLat = null;
+    let currentLng = null;
+
+    // --- Tab switching ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        clearStatus();
+      });
+    });
+
+    // --- Parse link ---
+    document.getElementById('btnParseLink').addEventListener('click', () => {
+      const url = document.getElementById('mapsUrl').value.trim();
+      if (!url) { showStatus('Please paste a Google Maps URL.', 'error'); return; }
+
+      const result = parseGoogleMapsUrl(url);
+      if (result) {
+        setDestination(result.lat, result.lng);
+      }
+    });
+
+    // --- Set coordinates manually ---
+    document.getElementById('btnSetCoords').addEventListener('click', () => {
+      const lat = parseFloat(document.getElementById('inputLat').value);
+      const lng = parseFloat(document.getElementById('inputLng').value);
+
+      if (isNaN(lat) || isNaN(lng)) {
+        showStatus('Please enter both latitude and longitude.', 'error');
+        return;
+      }
+      if (lat < -90 || lat > 90) {
+        showStatus('Latitude must be between -90 and 90.', 'error');
+        return;
+      }
+      if (lng < -180 || lng > 180) {
+        showStatus('Longitude must be between -180 and 180.', 'error');
+        return;
+      }
+      setDestination(lat, lng);
+    });
+
+    // --- URL Parsing ---
+    function parseGoogleMapsUrl(url) {
+      // Short link detection
+      if (url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps')) {
+        showStatus('Short link detected. Please open it in your browser, copy the full URL, and paste it here.', 'error');
+        return null;
+      }
+
+      // Format 1: /@lat,lng
+      let match = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+      if (match) return makeCoords(match[1], match[2]);
+
+      // Format 2: ?query=lat,lng
+      match = url.match(/[?&]query=(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+      if (match) return makeCoords(match[1], match[2]);
+
+      // Format 3: directions — take last coordinate pair
+      const dirMatches = [...url.matchAll(/\/(-?\d+\.?\d*),(-?\d+\.?\d*)/g)];
+      if (dirMatches.length > 0) {
+        const last = dirMatches[dirMatches.length - 1];
+        return makeCoords(last[1], last[2]);
+      }
+
+      showStatus('Could not read coordinates from this link. Try using the manual entry tab.', 'error');
+      return null;
+    }
+
+    function makeCoords(latStr, lngStr) {
+      const lat = parseFloat(latStr);
+      const lng = parseFloat(lngStr);
+      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        showStatus('Parsed coordinates are out of valid range.', 'error');
+        return null;
+      }
+      return { lat, lng };
+    }
+
+    // --- Set destination ---
+    function setDestination(lat, lng) {
+      currentLat = lat;
+      currentLng = lng;
+
+      document.getElementById('resultText').textContent = lat.toFixed(6) + ', ' + lng.toFixed(6);
+      document.getElementById('resultRow').classList.add('visible');
+
+      document.querySelectorAll('.app-btn').forEach(btn => btn.disabled = false);
+      showStatus('Destination set! Choose an app below.', 'success');
+    }
+
+    // --- Deep link ---
+    function openInApp(appName) {
+      if (currentLat === null || currentLng === null) return;
+
+      const lat = currentLat;
+      const lng = currentLng;
+      let primary, fallback, label;
+
+      switch (appName) {
+        case 'uber':
+          label = 'Uber';
+          primary = 'uber://?action=setPickup&pickup=my_location'
+            + '&dropoff[latitude]=' + lat + '&dropoff[longitude]=' + lng
+            + '&dropoff[nickname]=Destination';
+          fallback = 'https://m.uber.com/ul/?action=setPickup'
+            + '&dropoff[latitude]=' + lat + '&dropoff[longitude]=' + lng;
+          break;
+        case 'ola':
+          label = 'Ola';
+          primary = 'olacabs://app/launch?drop_lat=' + lat
+            + '&drop_lng=' + lng + '&drop_name=Destination&src=3rdParty';
+          fallback = 'https://olawebcdn.com/v1/olalink?drop_lat=' + lat
+            + '&drop_lng=' + lng;
+          break;
+        case 'rapido':
+          label = 'Rapido';
+          primary = 'in.swiggy.Rapido://book?dropLat=' + lat + '&dropLng=' + lng;
+          fallback = 'https://play.google.com/store/apps/details?id=in.swiggy.Rapido';
+          break;
+        default:
+          return;
+      }
+
+      showStatus('Opening ' + label + '… If the app doesn\'t open, make sure it\'s installed.', 'info');
+      window.location.href = primary;
+
+      setTimeout(() => {
+        if (!document.hidden) {
+          window.open(fallback, '_blank', 'noopener,noreferrer');
+        }
+      }, 1500);
+    }
+
+    // --- Status helpers ---
+    function showStatus(msg, type) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status ' + (type || 'info');
+    }
+
+    function clearStatus() {
+      const el = document.getElementById('status');
+      el.textContent = '';
+      el.className = 'status';
+    }
+  </script>
+</body>
+</html>
